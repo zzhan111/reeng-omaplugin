@@ -1,12 +1,12 @@
 """回听数据桥：在 Alma 本机运行的小进程。
 
 职责（见 design/wireframes/12）：
-  * 经私网 SSH 在 WIN 上运行 recall_win.js：列音频块、取转写、读原声块；
+  * 经私网 SSH 在 WIN 上运行 reeng_win.js：列音频块、取转写、读原声块；
   * 把音频块拼成片段（run），标出空档、无转写、只剩文字等状态；
   * 本机缓存（索引与转写按天、原声块按最近使用淘汰）；
   * 用 mpv 播放（变速不变调），对多个界面广播播放状态。
 
-对外接口：$XDG_RUNTIME_DIR/io.github.zzhan111.recall/bridge.sock 上的 JSON 行协议（仅本人可访问的 Unix 套接字，
+对外接口：$XDG_RUNTIME_DIR/io.github.zzhan111.reeng/bridge.sock 上的 JSON 行协议（仅本人可访问的 Unix 套接字，
 不监听任何网络端口）。不写日志文件；标准错误只输出不含转写内容的诊断。
 """
 import asyncio
@@ -23,7 +23,8 @@ import sys
 import time
 
 VERSION = '0.2.0-beta.1'
-PLUGIN_ID = 'io.github.zzhan111.recall'
+LEGACY_PLUGIN_ID = 'io.github.zzhan111.recall'
+PLUGIN_ID = 'io.github.zzhan111.reeng'
 HERE = os.path.dirname(os.path.realpath(__file__))
 CHUNK_MS = 30_000            # Screenpipe 音频块时长（WIN 上实测约 29.997 秒）
 SEAM_MS = 2_000              # 块间缝 < 2 秒：视为无缝
@@ -40,26 +41,46 @@ SPEEDS = (0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
 
 
 def log(*a):
-    print('[recall-bridge]', *a, file=sys.stderr, flush=True)
+    print('[reeng-bridge]', *a, file=sys.stderr, flush=True)
 
 
 # ---------------------------------------------------------------- 配置与路径
 
 def env(name, default):
     v = os.environ.get(name)
-    return v if v not in (None, '') else default
+    if v not in (None, ''):
+        return v
+    if name.startswith('REENG_'):
+        legacy = os.environ.get('RECALL_' + name[len('REENG_'):])
+        if legacy not in (None, ''):
+            return legacy
+    return default
 
 
 # WIN 连接设置：先看进程环境变量，再看本机配置文件（不随插件发布），都没有时用通用默认值。
-# 配置文件：${XDG_CONFIG_HOME:-~/.config}/io.github.zzhan111.recall/recall.conf（可用 RECALL_CONFIG 指到别处），
-# 每行 KEY=VALUE，# 开头是注释；只认下面这几个键。每次连 WIN 前都重读，改完点“重试”即可生效。
-WIN_KEYS = ('RECALL_SSH_HOST', 'RECALL_SSH_HOSTNAME', 'RECALL_WIN_DATA_DIR', 'RECALL_WIN_EXE', 'RECALL_WIN_PORT')
+# 配置文件：${XDG_CONFIG_HOME:-~/.config}/io.github.zzhan111.reeng/reeng.conf（可用 REENG_CONFIG 指到别处），
+# 每行 KEY=VALUE，# 开头是注释；只认下面这几个键（同時相容歷史 RECALL_* 鍵與舊路徑）。每次连 WIN 前都重读，改完点“重试”即可生效。
+WIN_KEYS = ('REENG_SSH_HOST', 'REENG_SSH_HOSTNAME', 'REENG_WIN_DATA_DIR', 'REENG_WIN_EXE', 'REENG_WIN_PORT')
+_LEGACY_WIN_KEY_MAP = {
+    'RECALL_SSH_HOST': 'REENG_SSH_HOST',
+    'RECALL_SSH_HOSTNAME': 'REENG_SSH_HOSTNAME',
+    'RECALL_WIN_DATA_DIR': 'REENG_WIN_DATA_DIR',
+    'RECALL_WIN_EXE': 'REENG_WIN_EXE',
+    'RECALL_WIN_PORT': 'REENG_WIN_PORT',
+}
 HOST_RE = re.compile(r'^[A-Za-z0-9_.@%+\[\]:][A-Za-z0-9_.@%+\[\]:-]{0,199}$')   # 不能以 - 开头（防止被当成 ssh 选项）
 
 
 def config_path():
     base = env('XDG_CONFIG_HOME', os.path.expanduser('~/.config'))
-    return env('RECALL_CONFIG', os.path.join(base, PLUGIN_ID, 'recall.conf'))
+    explicit = env('REENG_CONFIG', '')
+    if explicit:
+        return explicit
+    primary = os.path.join(base, PLUGIN_ID, 'reeng.conf')
+    legacy = os.path.join(base, LEGACY_PLUGIN_ID, 'recall.conf')
+    if not os.path.exists(primary) and os.path.exists(legacy):
+        return legacy
+    return primary
 
 
 def read_conf(path):
@@ -79,6 +100,8 @@ def read_conf(path):
             v = v[1:-1]
         if k in WIN_KEYS:
             out[k] = v
+        elif k in _LEGACY_WIN_KEY_MAP:
+            out.setdefault(_LEGACY_WIN_KEY_MAP[k], v)
     return out
 
 
@@ -87,20 +110,20 @@ def win_settings():
     conf = read_conf(config_path())
 
     def get(k, default=''):
-        v = os.environ.get(k)
-        return v if v not in (None, '') else conf.get(k, default)
-    w = {'host': get('RECALL_SSH_HOST'), 'host_name': get('RECALL_SSH_HOSTNAME'),
-         'data_dir': get('RECALL_WIN_DATA_DIR'), 'exe': get('RECALL_WIN_EXE'), 'port': 3030, 'error': ''}
+        v = env(k, '')
+        return v if v != '' else conf.get(k, default)
+    w = {'host': get('REENG_SSH_HOST'), 'host_name': get('REENG_SSH_HOSTNAME'),
+         'data_dir': get('REENG_WIN_DATA_DIR'), 'exe': get('REENG_WIN_EXE'), 'port': 3030, 'error': ''}
     try:
-        w['port'] = int(get('RECALL_WIN_PORT', '3030'))
+        w['port'] = int(get('REENG_WIN_PORT', '3030'))
         if not 0 < w['port'] < 65536:
             raise ValueError
     except ValueError:
-        w['error'] = 'RECALL_WIN_PORT must be a port number'
+        w['error'] = 'REENG_WIN_PORT must be a port number'
     if not w['host']:
-        w['error'] = f'RECALL_SSH_HOST is not set (see {config_path()})'
+        w['error'] = f'REENG_SSH_HOST is not set (see {config_path()})'
     elif not HOST_RE.match(w['host']) or (w['host_name'] and not HOST_RE.match(w['host_name'])):
-        w['error'] = 'RECALL_SSH_HOST / RECALL_SSH_HOSTNAME contain characters that are not allowed'
+        w['error'] = 'REENG_SSH_HOST / REENG_SSH_HOSTNAME contain characters that are not allowed'
     for k in ('data_dir', 'exe'):
         if len(w[k]) > 260 or any(ord(ch) < 32 for ch in w[k]):
             w['error'] = f'{k} is not a valid path'
@@ -111,15 +134,15 @@ class Config:
     def __init__(self, demo=None):
         self.demo = demo  # None 或场景名
         suffix = '-demo' if demo else ''
-        rt = env('XDG_RUNTIME_DIR', f'/tmp/recall-{os.getuid()}')
-        self.run_dir = env('RECALL_RUN_DIR', os.path.join(rt, PLUGIN_ID + suffix))
-        self.cache_dir = env('RECALL_CACHE_DIR', os.path.join(os.path.expanduser('~/.cache'), PLUGIN_ID + suffix))
+        rt = env('XDG_RUNTIME_DIR', f'/tmp/reeng-{os.getuid()}')
+        self.run_dir = env('REENG_RUN_DIR', os.path.join(rt, PLUGIN_ID + suffix))
+        self.cache_dir = env('REENG_CACHE_DIR', os.path.join(os.path.expanduser('~/.cache'), PLUGIN_ID + suffix))
         self.sock = os.path.join(self.run_dir, 'bridge.sock')
         self.mpv_sock = os.path.join(self.run_dir, 'mpv.sock')
-        self.ssh = env('RECALL_SSH', '/usr/bin/ssh')
-        self.ao = env('RECALL_AO', '')          # 'null' = 静音输出（测试用）
-        self.idle_exit = float(env('RECALL_IDLE_EXIT', '900'))
-        self.redact = env('RECALL_REDACT', '') == '1'   # 截图验收用：转写换成圆点
+        self.ssh = env('REENG_SSH', '/usr/bin/ssh')
+        self.ao = env('REENG_AO', '')          # 'null' = 静音输出（测试用）
+        self.idle_exit = float(env('REENG_IDLE_EXIT', '900'))
+        self.redact = env('REENG_REDACT', '') == '1'   # 截图验收用：转写换成圆点
 
     def ensure_dirs(self):
         for d in (self.run_dir, self.cache_dir, os.path.join(self.cache_dir, 'index'), os.path.join(self.cache_dir, 'audio'),
@@ -398,7 +421,7 @@ REDACT_KEYS = ('t', 'title', 'sp')
 
 
 def redact(obj):
-    """RECALL_REDACT=1：把发给界面的转写、标题和说话人换成等长的圆点（截图、录屏验收用）。"""
+    """REENG_REDACT=1：把发给界面的转写、标题和说话人换成等长的圆点（截图、录屏验收用）。"""
     if isinstance(obj, dict):
         return {k: (re.sub(r'\S', '•', v) if k in REDACT_KEYS and isinstance(v, str) else redact(v))
                 for k, v in obj.items()}
@@ -547,18 +570,18 @@ class WinError(Exception):
 
 
 class WinBackend:
-    """每次请求：ssh … 'node -'，把 recall_win.js（注入 JSON 请求）送进标准输入。"""
+    """每次请求：ssh … 'node -'，把 reeng_win.js（注入 JSON 请求）送进标准输入。"""
 
     def __init__(self, cfg):
         self.cfg = cfg
-        with open(os.path.join(HERE, 'recall_win.js'), encoding='utf-8') as f:
+        with open(os.path.join(HERE, 'reeng_win.js'), encoding='utf-8') as f:
             self.script = f.read()
         self.sem = asyncio.Semaphore(2)
         self.last_err = ''
 
     def ssh_args(self, w=None):
-        """w = win_settings()。设了 RECALL_SSH_HOSTNAME 时直连那个地址（不走 ssh 配置里的代理），
-        否则按用户自己的 ssh 配置解析 RECALL_SSH_HOST。"""
+        """w = win_settings()。设了 REENG_SSH_HOSTNAME 时直连那个地址（不走 ssh 配置里的代理），
+        否则按用户自己的 ssh 配置解析 REENG_SSH_HOST。"""
         w = w or win_settings()
         direct = ['-oProxyCommand=none', f"-oHostName={w['host_name']}"] if w['host_name'] else []
         return [self.cfg.ssh, '-T', *direct, '-oStrictHostKeyChecking=yes',
@@ -1510,15 +1533,15 @@ def fmt_ms(ms):
 def make_backend(cfg):
     if cfg.demo:
         sys.path.insert(0, HERE)
-        import recall_demo
-        return recall_demo.DemoBackend(cfg)
+        import reeng_demo
+        return reeng_demo.DemoBackend(cfg)
     return WinBackend(cfg)
 
 
 async def cli(argv):
     import argparse
-    ap = argparse.ArgumentParser(prog='recall-bridge')
-    ap.add_argument('--demo', metavar='SCENARIO', default=env('RECALL_DEMO', None) or None,
+    ap = argparse.ArgumentParser(prog='reeng-bridge')
+    ap.add_argument('--demo', metavar='SCENARIO', default=env('REENG_DEMO', None) or None,
                     help='使用虚构演示数据：normal|offline|txerror|audioerror|slow|stalled')
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('serve')

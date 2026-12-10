@@ -30,7 +30,7 @@ Item {
     picked(hs[i])
   }
   function dayLabel(d) {
-    var t = Recall.today()
+    var t = ReEng.today()
     if (d === t) return Tr.t("day.today") + " " + fmtDate(d)
     if (d === U.addDays(t, -1)) return Tr.t("day.yesterday") + " " + fmtDate(d)
     return fmtDate(d)

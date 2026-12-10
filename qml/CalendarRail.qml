@@ -11,8 +11,8 @@ Item {
   property string cursor: ""
   property bool showCursor: false
   signal picked(string date)
-  readonly property string today: Recall.today()
-  readonly property var dayInfo: { Recall.daysRev; return Recall.days }
+  readonly property string today: ReEng.today()
+  readonly property var dayInfo: { ReEng.daysRev; return ReEng.days }
   function sec(d) { var v = dayInfo[d]; return v ? v.sec : -1 }
   readonly property var cells: {
     var p = month.split("-")

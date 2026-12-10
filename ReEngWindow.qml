@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import "qml"
 
-// 完整回溯：panel 入口。omarchy-shell shell summon io.github.zzhan111.recall '{"date":"2026-11-26","at":"14:32:08","q":"…","src":"mic"}'
+// 完整回溯：panel 入口。omarchy-shell shell summon io.github.zzhan111.reeng '{"date":"2026-11-26","at":"14:32:08","q":"…","src":"mic"}'
 Item {
   id: root
   property var shell: null
@@ -37,7 +37,7 @@ Item {
     minimumSize: Qt.size(400, 480)
     visible: false
     onVisibleChanged: {
-      if (!visible && !root.closingFromHost && root.shell && typeof root.shell.hide === "function") root.shell.hide("io.github.zzhan111.recall")
+      if (!visible && !root.closingFromHost && root.shell && typeof root.shell.hide === "function") root.shell.hide("io.github.zzhan111.reeng")
     }
     MainView {
       id: view

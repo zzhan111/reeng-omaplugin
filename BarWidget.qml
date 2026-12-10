@@ -9,7 +9,7 @@ import "qml/Util.js" as U
 // 登录时不启动数据桥；第一次打开面板（或窗口）才拉起，空闲 15 分钟自行退出。
 Panel {
   id: root
-  moduleName: "io.github.zzhan111.recall"
+  moduleName: "io.github.zzhan111.reeng"
   ipcTarget: ""
   manageIpc: false
 
@@ -18,13 +18,13 @@ Panel {
   property alias compactPanel: compact
 
   readonly property bool vertical: !!(bar && bar.vertical)
-  readonly property var st: Recall.status
-  readonly property var pl: Recall.player
-  readonly property string iconState: Recall.playing ? "playing"
+  readonly property var st: ReEng.status
+  readonly property var pl: ReEng.player
+  readonly property string iconState: ReEng.playing ? "playing"
     : (st.win === "offline" || st.win === "unconfigured" ? "offline"
     : (st.win === "error" ? "error"
-    : (Recall.recordingAlert && st.stalledMin >= 15 ? "stalled"
-    : (Recall.wanted && !Recall.connected ? "syncing" : "idle"))))
+    : (ReEng.recordingAlert && st.stalledMin >= 15 ? "stalled"
+    : (ReEng.wanted && !ReEng.connected ? "syncing" : "idle"))))
 
   implicitWidth: vertical ? (bar ? bar.barSize : Style.bar.sizeHorizontal) : btn.implicitWidth
   implicitHeight: vertical ? btn.implicitHeight : (bar ? bar.barSize : Style.bar.sizeHorizontal)
@@ -32,13 +32,13 @@ Panel {
   function full(payload) {
     var json = JSON.stringify(payload || {})
     if (typeof openFullHandler === "function") openFullHandler(json)
-    else Quickshell.execDetached(["omarchy-shell", "shell", "summon", "io.github.zzhan111.recall", json])
+    else Quickshell.execDetached(["omarchy-shell", "shell", "summon", "io.github.zzhan111.reeng", json])
     close()
   }
 
   function tooltip() {
     var lines = [Tr.t("app.name") + " · " + (st.win === "online" ? Tr.t("status.online.short") : (st.win === "offline" ? Tr.t("status.offline.short") : (st.win === "error" ? Tr.t("status.error") : (st.win === "unconfigured" ? Tr.t("status.unconfigured") : Tr.t("status.unknown")))))]
-    if (Recall.active) lines.push(Tr.t("bar.playing").arg(U.hms(Recall.posMs())).arg(pl.speed || 1))
+    if (ReEng.active) lines.push(Tr.t("bar.playing").arg(U.hms(ReEng.posMs())).arg(pl.speed || 1))
     lines.push(Tr.t("bar.keys"))
     return lines.join("\n")
   }
@@ -53,9 +53,9 @@ Panel {
     onPressed: function(b) {
       if (b === Qt.LeftButton) root.toggle()
       else if (b === Qt.RightButton) root.full({})
-      else if (b === Qt.MiddleButton) { if (Recall.active || Recall.player.state === "ended") Recall.toggle() }
+      else if (b === Qt.MiddleButton) { if (ReEng.active || ReEng.player.state === "ended") ReEng.toggle() }
     }
-    onWheelMoved: function(d) { if (Recall.active) Recall.seekRel(d > 0 ? 5000 : -5000) }
+    onWheelMoved: function(d) { if (ReEng.active) ReEng.seekRel(d > 0 ? 5000 : -5000) }
   }
   // 状态角标
   Rectangle {
@@ -71,7 +71,7 @@ Panel {
     color: root.bar ? root.bar.barForeground : Color.foreground
   }
 
-  Component { id: logoIcon; RecallIcon { width: 15; height: 15; color: root.bar ? root.bar.barForeground : Color.foreground } }
+  Component { id: logoIcon; ReEngIcon { width: 15; height: 15; color: root.bar ? root.bar.barForeground : Color.foreground } }
   Component {
     id: eqIcon
     Item {
@@ -85,7 +85,7 @@ Panel {
           height: 15 * modelData; y: 15 - height
           color: Theme.accent
           SequentialAnimation on height {
-            running: Recall.playing && Style.duration(100) > 0
+            running: ReEng.playing && Style.duration(100) > 0
             loops: Animation.Infinite
             NumberAnimation { to: 15 * (0.3 + 0.7 * ((index * 37) % 10) / 10); duration: 260 + index * 60 }
             NumberAnimation { to: 15 * modelData; duration: 240 + index * 50 }
@@ -113,7 +113,7 @@ Panel {
       onCloseRequested: compact.esc()
       onMoveRequested: function(dx, dy) {
         if (dy !== 0) compact.moveSel(dy)
-        else if (Recall.active) Recall.seekRel(dx * 5000)
+        else if (ReEng.active) ReEng.seekRel(dx * 5000)
       }
       onReturnRequested: { root.ret = true; compact.playRow(compact.sel) }
       onActivateRequested: { if (root.ret) { root.ret = false; return } compact.space() }

@@ -4,7 +4,7 @@
  "action.stillPlay": "仍可播放",
  "app.name": "回听",
  "app.sub": "Screenpipe 录音回溯",
- "banner.config": "还没配置 WIN 连接。在 ~/.config/io.github.zzhan111.recall/recall.conf 里写上 RECALL_SSH_HOST（见 README），再点重试。",
+ "banner.config": "还没配置 WIN 连接。在 ~/.config/io.github.zzhan111.reeng/reeng.conf 里写上 REENG_SSH_HOST（见 README），再点重试。",
  "banner.err": "WIN 出错（%1），显示的是本机缓存。",
  "banner.offline": "连不上 WIN（%1）。下面是本机缓存，只能播放已缓存的部分。",
  "banner.stalled": "WIN 已 %1 分钟没有新录音。回听已有录音不受影响。",

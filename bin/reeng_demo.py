@@ -1,7 +1,7 @@
 """虚构演示数据（与 design/ 线稿同一套语料），给预览、截图和状态测试用。
 
 不连 WIN、不读任何真实录音。音频是用 ffmpeg 合成的音调与噪声。
-场景（RECALL_DEMO / --demo）：
+场景（REENG_DEMO / --demo）：
   normal      正常
   offline     WIN 离线（先用 warm 把演示数据写进缓存，才能看到“只看缓存”）
   txerror     能连上 WIN，但转写服务认证失败
@@ -16,7 +16,7 @@ import random
 import subprocess
 import time
 
-from recall_bridge import CHUNK_MS, WinError
+from reeng_bridge import CHUNK_MS, WinError
 
 POOL = {
     'memo': ['今天先把季度路线图草稿过一遍。', '路上想到，图标可以再简单些。', '下午记得回一下设计那边的消息。', '这周五之前要把演示版本准备好。'],

@@ -1,10 +1,10 @@
 singleton Theme 1.0 Theme.qml
 singleton Tr 1.0 Tr.qml
-singleton Recall 1.0 Recall.qml
+singleton ReEng 1.0 ReEng.qml
 T 1.0 T.qml
 Glyph 1.0 Glyph.qml
 Btn 1.0 Btn.qml
-RecallIcon 1.0 RecallIcon.qml
+ReEngIcon 1.0 ReEngIcon.qml
 Hatch 1.0 Hatch.qml
 LaneTrack 1.0 LaneTrack.qml
 PlayerBar 1.0 PlayerBar.qml

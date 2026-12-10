@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "id": "io.github.zzhan111.recall",
-  "name": "Recall",
+  "id": "io.github.zzhan111.reeng",
+  "name": "ReEng",
   "version": "0.2.0-beta.1",
   "author": "zzhan111",
   "license": "MIT",
@@ -9,13 +9,13 @@
   "kinds": ["bar-widget", "panel"],
   "entryPoints": {
     "barWidget": "BarWidget.qml",
-    "panel": "RecallWindow.qml"
+    "panel": "ReEngWindow.qml"
   },
   "barWidget": {
-    "displayName": "Recall",
+    "displayName": "ReEng",
     "description": "Screenpipe 录音回溯：今日两路概览、搜索、就地播放，右键打开完整回溯。",
     "category": "Media",
-    "aliases": ["recall", "screenpipe", "回听"],
+    "aliases": ["reeng", "screenpipe", "回听"],
     "allowMultiple": false,
     "defaultSection": "right"
   }

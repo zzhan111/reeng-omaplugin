@@ -9,12 +9,12 @@ import "Util.js" as U
 Singleton {
   id: rc
 
-  readonly property string demo: Quickshell.env("RECALL_DEMO") || ""
-  // 与数据桥同一套规则：RECALL_RUN_DIR 优先（测试与隔离验收用），否则 $XDG_RUNTIME_DIR/io.github.zzhan111.recall[-demo]
-  readonly property string runDir: Quickshell.env("RECALL_RUN_DIR") || ((Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/io.github.zzhan111.recall" + (demo !== "" ? "-demo" : ""))
-  readonly property string bridgePath: decodeURIComponent(Qt.resolvedUrl("../bin/recall-bridge").toString().replace(/^file:\/\//, ""))
+  readonly property string demo: Quickshell.env("REENG_DEMO") || Quickshell.env("RECALL_DEMO") || ""
+  // 与数据桥同一套规则：REENG_RUN_DIR 优先（测试与隔离验收用），否则 $XDG_RUNTIME_DIR/io.github.zzhan111.reeng[-demo]
+  readonly property string runDir: Quickshell.env("REENG_RUN_DIR") || Quickshell.env("RECALL_RUN_DIR") || ((Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/io.github.zzhan111.reeng" + (demo !== "" ? "-demo" : ""))
+  readonly property string bridgePath: decodeURIComponent(Qt.resolvedUrl("../bin/reeng-bridge").toString().replace(/^file:\/\//, ""))
   // 录音中断提醒：默认关（需定时问 WIN，验收后再决定是否默认开）
-  property bool recordingAlert: Quickshell.env("RECALL_RECORDING_ALERT") === "1"
+  property bool recordingAlert: (Quickshell.env("REENG_RECORDING_ALERT") || Quickshell.env("RECALL_RECORDING_ALERT")) === "1"
 
   property bool wanted: false
   readonly property bool connected: sock.connected

@@ -22,30 +22,30 @@ Rectangle {
   function activate(i) {
     var c = controls[i]
     if (c === prevB) { if (pb.usable) pb.prevItem() }
-    else if (c === back5) { if (pb.active) Recall.seekRel(-5000) }
-    else if (c === playBtn) { if (pb.usable) ((pb.active || pb.p.state === "ended") ? Recall.toggle() : pb.playItem()) }
-    else if (c === fwd5) { if (pb.active) Recall.seekRel(5000) }
+    else if (c === back5) { if (pb.active) ReEng.seekRel(-5000) }
+    else if (c === playBtn) { if (pb.usable) ((pb.active || pb.p.state === "ended") ? ReEng.toggle() : pb.playItem()) }
+    else if (c === fwd5) { if (pb.active) ReEng.seekRel(5000) }
     else if (c === nextB) { if (pb.usable) pb.nextItem() }
     else if (c === spd) pb.openSpeed(spd)
-    else if (c === muteB) Recall.setMute(!pb.p.muted)
-    else if (c === contRow) Recall.setContinuous(pb.p.continuous === false)
+    else if (c === muteB) ReEng.setMute(!pb.p.muted)
+    else if (c === contRow) ReEng.setContinuous(pb.p.continuous === false)
   }
   function laneText(lanes) { return lanes.map(function(l) { return Tr.t(l === "sys" ? "lane.sys" : "lane.mic") }).join(" + ") }
-  readonly property var p: Recall.player
-  readonly property bool active: Recall.active
+  readonly property var p: ReEng.player
+  readonly property bool active: ReEng.active
   readonly property bool err: p && p.state === "error"
   readonly property real rs: active || err ? (p.runS || 0) : (item ? item.s : 0)
   readonly property real re: active || err ? (p.runE || 0) : (item ? item.e : 0)
   readonly property bool usable: active || item !== null
   property real dragMs: -1
-  readonly property real pos: dragMs >= 0 ? dragMs : (active ? Recall.posMs() : rs)
+  readonly property real pos: dragMs >= 0 ? dragMs : (active ? ReEng.posMs() : rs)
 
   implicitHeight: compact ? Theme.s(58) : Theme.s(62)
   color: Theme.fill
   Rectangle { width: parent.width; height: 1; color: Theme.line }
 
   function errText(code) {
-    if (code === "nothing" && Recall.status.win === "offline") return Tr.t("player.err.offlineNoCache")
+    if (code === "nothing" && ReEng.status.win === "offline") return Tr.t("player.err.offlineNoCache")
     if (code === "offline") return Tr.t("player.err.offline")
     if (code === "audio-missing") return Tr.t("player.err.missing")
     if (code === "nothing") return Tr.t("player.err.nothing")
@@ -72,7 +72,7 @@ Rectangle {
     anchors.verticalCenter: parent.verticalCenter
     spacing: Theme.s(4)
     Btn { id: prevB; visible: !pb.compact; flat: true; g: ""; enabled: pb.usable; onClicked: pb.prevItem() }
-    Btn { id: back5; flat: true; g: ""; text: "5"; size: Theme.small; enabled: pb.active; onClicked: Recall.seekRel(-5000) }
+    Btn { id: back5; flat: true; g: ""; text: "5"; size: Theme.small; enabled: pb.active; onClicked: ReEng.seekRel(-5000) }
     Rectangle {
       id: playBtn
       width: Theme.s(34); height: width; radius: width / 2
@@ -83,9 +83,9 @@ Rectangle {
       Glyph { anchors.centerIn: parent; visible: pb.p.state === "loading"; g: "\uf110"; color: Theme.bg; font.pixelSize: Theme.sub
               RotationAnimation on rotation { running: pb.p.state === "loading"; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
       MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: pb.usable
-        onClicked: (pb.active || pb.p.state === "ended") ? Recall.toggle() : pb.playItem() }
+        onClicked: (pb.active || pb.p.state === "ended") ? ReEng.toggle() : pb.playItem() }
     }
-    Btn { id: fwd5; flat: true; g: ""; text: "5"; size: Theme.small; enabled: pb.active; onClicked: Recall.seekRel(5000) }
+    Btn { id: fwd5; flat: true; g: ""; text: "5"; size: Theme.small; enabled: pb.active; onClicked: ReEng.seekRel(5000) }
     Btn { id: nextB; visible: !pb.compact; flat: true; g: ""; enabled: pb.usable; onClicked: pb.nextItem() }
   }
 
@@ -129,7 +129,7 @@ Rectangle {
       function msAt(x) { return pb.rs + U.clamp(x / bar.width, 0, 1) * bar.span }
       onPressed: function(m) { pb.dragMs = msAt(m.x) }
       onPositionChanged: function(m) { if (pressed) pb.dragMs = msAt(m.x) }
-      onReleased: function(m) { Recall.seek(msAt(m.x)); pb.dragMs = -1 }
+      onReleased: function(m) { ReEng.seek(msAt(m.x)); pb.dragMs = -1 }
       onCanceled: pb.dragMs = -1
     }
   }
@@ -143,7 +143,7 @@ Rectangle {
     anchors.verticalCenter: bar.verticalCenter
     spacing: Theme.s(6)
     Btn { id: spd; text: (pb.p.speed || 1) + "×"; checked: false; implicitWidth: Theme.s(48); onClicked: pb.openSpeed(spd) }
-    Btn { id: muteB; visible: !pb.compact; flat: true; g: pb.p.muted ? "" : ""; onClicked: Recall.setMute(!pb.p.muted) }
+    Btn { id: muteB; visible: !pb.compact; flat: true; g: pb.p.muted ? "" : ""; onClicked: ReEng.setMute(!pb.p.muted) }
     Row {
       id: contRow
       visible: !pb.compact
@@ -154,7 +154,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         color: pb.p.continuous !== false ? Theme.accent : Theme.line
         Rectangle { width: Theme.s(12); height: width; radius: width / 2; color: Theme.bg; y: 2; x: pb.p.continuous !== false ? parent.width - width - 2 : 2 }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recall.setContinuous(pb.p.continuous === false) }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ReEng.setContinuous(pb.p.continuous === false) }
       }
       T { text: Tr.t("player.continuous"); font.pixelSize: Theme.small; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
     }
@@ -173,6 +173,6 @@ Rectangle {
     T { anchors.left: parent.left; anchors.leftMargin: Theme.s(10); anchors.right: retryBtn.left; anchors.verticalCenter: parent.verticalCenter
         text: pb.err ? pb.errText(pb.p.error ? pb.p.error.code : "") : ""; color: Theme.err; font.pixelSize: Theme.small }
     Btn { id: retryBtn; anchors.right: parent.right; anchors.rightMargin: 3; anchors.verticalCenter: parent.verticalCenter; implicitHeight: Theme.s(20)
-          visible: !!(pb.p && pb.p.runS); text: Tr.t("action.retry"); danger: true; onClicked: Recall.play(pb.p.date, pb.p.posMs || pb.p.runS, pb.p.lane === "mix" ? null : pb.p.lane) }
+          visible: !!(pb.p && pb.p.runS); text: Tr.t("action.retry"); danger: true; onClicked: ReEng.play(pb.p.date, pb.p.posMs || pb.p.runS, pb.p.lane === "mix" ? null : pb.p.lane) }
   }
 }

@@ -12,7 +12,7 @@ FocusScope {
   // ---------------- 状态
   property string date: ""
   property bool autoDate: true
-  readonly property var day: { Recall.dayRev; return date ? (Recall.dayCache[date] || null) : null }
+  readonly property var day: { ReEng.dayRev; return date ? (ReEng.dayCache[date] || null) : null }
   property bool dayFailed: false
   property string src: "all"
   property bool onlyText: false
@@ -54,7 +54,7 @@ FocusScope {
   readonly property string mode: width >= 1100 ? "wide" : (width >= 600 ? "medium" : "narrow")
   readonly property real dayS: date ? U.dayStart(date) : 0
   readonly property real dayE: date ? U.dayStart(U.addDays(date, 1)) : 1
-  readonly property bool isToday: date === Recall.today()
+  readonly property bool isToday: date === ReEng.today()
   readonly property var items: {
     if (!day) return []
     var out = []
@@ -75,8 +75,8 @@ FocusScope {
   }
   readonly property bool searching: q.trim() !== ""
   readonly property bool filtered: src !== "all" || onlyText
-  readonly property var p: Recall.player
-  readonly property real playPos: p && p.date === date && (p.state === "playing" || p.state === "paused" || p.state === "loading" || p.state === "ended") ? Recall.posMs() : -1
+  readonly property var p: ReEng.player
+  readonly property real playPos: p && p.date === date && (p.state === "playing" || p.state === "paused" || p.state === "loading" || p.state === "ended") ? ReEng.posMs() : -1
   readonly property string playKey: p && p.date === date ? (p.runKey || "") : ""
   // 混播时同时在播的几段（两路）
   readonly property var playKeys: p && p.date === date ? (p.runKeys && p.runKeys.length ? p.runKeys : (p.runKey ? [p.runKey] : [])) : []
@@ -85,30 +85,30 @@ FocusScope {
 
   // ---------------- 外部入口
   function openWith(payload) {
-    Recall.start()
+    ReEng.start()
     region = 0
     kbNav = false
     var pl = payload || {}
     if (pl.q !== undefined) { q = String(pl.q).slice(0, 120); searchField.text = q }
     if (pl.src === "mic" || pl.src === "sys" || pl.src === "all") src = pl.src
     var d = /^\d{4}-\d{2}-\d{2}$/.test(String(pl.date || "")) ? String(pl.date) : ""
-    if (d) { autoDate = false; setDate(d) } else if (!date) setDate(Recall.today())
+    if (d) { autoDate = false; setDate(d) } else if (!date) setDate(ReEng.today())
     if (pl.at && /^\d{2}:\d{2}(:\d{2})?$/.test(String(pl.at))) {
       var parts = String(pl.at).split(":")
       pendingMs = dayS + (Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2] || 0)) * 1000
       if (day) applyPending()
     } else if (pl.ms) { pendingMs = Number(pl.ms); if (day) applyPending() }
-    Recall.loadDays(U.addDays(Recall.today(), -45), Recall.today())
-    Recall.refreshStatus()
+    ReEng.loadDays(U.addDays(ReEng.today(), -45), ReEng.today())
+    ReEng.refreshStatus()
     mv.forceActiveFocus()
   }
 
   function setDate(d) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > Recall.today()) return
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > ReEng.today()) return
     if (d !== date) { selKey = ""; hover = null; if (pendingMs < 0) hitMs = -1 }
     date = d
     dayFailed = false
-    Recall.loadDay(d, false, function(res, err) { if (!res && err) mv.dayFailed = true })
+    ReEng.loadDay(d, false, function(res, err) { if (!res && err) mv.dayFailed = true })
     if (day) resetView()
   }
 
@@ -130,7 +130,7 @@ FocusScope {
   }
 
   Connections {
-    target: Recall
+    target: ReEng
     function onDayLoaded(d) {
       if (d !== mv.date) return
       if (mv.viewE <= mv.dayS || mv.viewS >= mv.dayE) mv.resetView()
@@ -138,9 +138,9 @@ FocusScope {
     }
     function onDaysRevChanged() {
       if (!mv.autoDate) return
-      var t = Recall.today(), v = Recall.days[t]
+      var t = ReEng.today(), v = ReEng.days[t]
       if (v && v.sec > 0) return
-      var keys = Object.keys(Recall.days).filter(function(k) { return Recall.days[k].sec > 0 && k <= t }).sort()
+      var keys = Object.keys(ReEng.days).filter(function(k) { return ReEng.days[k].sec > 0 && k <= t }).sort()
       if (keys.length) { mv.autoDate = false; mv.setDate(keys[keys.length - 1]) }
     }
     function onToast(t) { if (t && t.kind === "gap") toast.show(Tr.t("toast.gap").arg(U.dur(t.ms, Tr)).arg(U.hm(t.to))) }
@@ -183,7 +183,7 @@ FocusScope {
   function playItem(it, ms) {
     if (!it) return
     selectItem(it, true)
-    Recall.play(date, ms !== undefined ? ms : it.s, laneFor(it), src !== "all" ? [src] : null, onlyText)
+    ReEng.play(date, ms !== undefined ? ms : it.s, laneFor(it), src !== "all" ? [src] : null, onlyText)
   }
   function followPlayer() {
     if (!playKey) return
@@ -196,17 +196,17 @@ FocusScope {
     if (force || selKey === "" || selKey === prev) {
       selKey = it.key
       hitMs = -1
-      var at = Recall.posMs()
+      var at = ReEng.posMs()
       if (it.s < viewS || it.e > viewE) centerOn(at >= it.s && at < it.e ? at : it.s)
     }
   }
   // ] [ 与播放条上的上一段 / 下一段：在播时让播放器跳，选中卡跟着走；没在播时只移动选中
   function stepItem(dir) {
-    if (Recall.active) { followNext = true; Recall.jumpRun(dir) }
+    if (ReEng.active) { followNext = true; ReEng.jumpRun(dir) }
     else list.step(dir)
   }
   function playSelectedOrFirst() {
-    if (Recall.active || (p && p.state === "ended")) { Recall.toggle(); return }
+    if (ReEng.active || (p && p.state === "ended")) { ReEng.toggle(); return }
     var it = selItem || (items.length ? items[0] : null)
     if (it) playItem(it, hitMs >= it.s && hitMs < it.e ? Math.max(it.s, hitMs - 2000) : undefined)
   }
@@ -216,17 +216,17 @@ FocusScope {
     if (dbl) { playItem(it, ms); return }
     var wasSel = it.key === selKey
     selectItem(it, true)
-    if (wasSel && playKey && it.runs.indexOf(playKey) !== -1) Recall.seek(ms)
+    if (wasSel && playKey && it.runs.indexOf(playKey) !== -1) ReEng.seek(ms)
   }
   function onTrackScrub(ms, done) {
     if (!done) return
-    if (playKey && selItem && selItem.runs.indexOf(playKey) !== -1) Recall.seek(ms)
+    if (playKey && selItem && selItem.runs.indexOf(playKey) !== -1) ReEng.seek(ms)
     else if (selItem) playItem(selItem, ms)
   }
 
   // ---------------- 搜索
   function rangeBounds() {
-    var t = Recall.today()
+    var t = ReEng.today()
     if (range === "day") return [date || t, date || t]
     var n = range === "30d" ? 29 : (range === "90d" ? 89 : 6)
     return [U.addDays(t, -n), t]
@@ -238,7 +238,7 @@ FocusScope {
       if (!mv.searching) { mv.results = null; return }
       var b = mv.rangeBounds(), qq = mv.q
       mv.searchBusy = true
-      Recall.search(qq, b[0], b[1], mv.src, function(ok, r) { if (qq !== mv.q) return; mv.searchBusy = false; mv.results = ok ? r : { groups: [], total: 0, remote: "failed" } })
+      ReEng.search(qq, b[0], b[1], mv.src, function(ok, r) { if (qq !== mv.q) return; mv.searchBusy = false; mv.results = ok ? r : { groups: [], total: 0, remote: "failed" } })
     }
   }
   onQChanged: { hitMs = -1; searchTimer.restart() }
@@ -250,7 +250,7 @@ FocusScope {
     if (h.date !== date) { pendingMs = h.ms; autoDate = false; setDate(h.date) }
     else { pendingMs = h.ms; applyPending(); hitMs = h.ms }
   }
-  function activateHit(h) { pickHit(h); Recall.play(h.date, h.ms - 2000, src !== "all" ? h.lane : null, src !== "all" ? [src] : null, false) }
+  function activateHit(h) { pickHit(h); ReEng.play(h.date, h.ms - 2000, src !== "all" ? h.lane : null, src !== "all" ? [src] : null, false) }
 
   // ---------------- 键盘区域
   readonly property var regions: mode === "narrow" ? [1, 2, 3, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8]
@@ -324,7 +324,7 @@ FocusScope {
     if (region === 2) {
       if (sub === 0) { autoDate = false; setDate(U.addDays(date, -1)) }
       else if (sub === 1) dateOpen = !dateOpen
-      else if (date < Recall.today()) { autoDate = false; setDate(U.addDays(date, 1)) }
+      else if (date < ReEng.today()) { autoDate = false; setDate(U.addDays(date, 1)) }
     } else if (region === 3) {
       if (sub <= 2) src = ["all", "mic", "sys"][sub]
       else if (sub === 3) onlyText = !onlyText
@@ -335,7 +335,7 @@ FocusScope {
       else player.activate(sub)
     }
   }
-  function clampDay(d) { var t = Recall.today(); return d > t ? t : d }
+  function clampDay(d) { var t = ReEng.today(); return d > t ? t : d }
   // 弹层里的键：日期弹层（←→ 一天，↑↓ 一周；搜索时 ↑↓ 换范围），倍速菜单（↑↓ 换档）
   function popoverKey(k) {
     if (dateOpen) {
@@ -356,7 +356,7 @@ FocusScope {
   }
   function speedStep(d) {
     var sp = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2], cur = sp.indexOf(p.speed || 1)
-    Recall.setSpeed(sp[U.clamp((cur < 0 ? 2 : cur) + d, 0, 6)])
+    ReEng.setSpeed(sp[U.clamp((cur < 0 ? 2 : cur) + d, 0, 6)])
   }
   // 区域内的方向键与回车；没处理的交给下面的全局键
   function regionKey(k, sh) {
@@ -412,22 +412,22 @@ FocusScope {
     } else if (k === Qt.Key_Space) playSelectedOrFirst()
     else if (k === Qt.Key_Left || k === Qt.Key_Right) {
       var dir = (k === Qt.Key_Right ? 1 : -1) * (Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1)
-      if (Recall.active) Recall.seekRel(dir * (sh ? 30000 : 5000))
+      if (ReEng.active) ReEng.seekRel(dir * (sh ? 30000 : 5000))
     } else if (t === "[" || t === "]") stepItem(t === "]" ? 1 : -1)
     else if (t === "," || t === ".") tx.lineStep(t === "." ? 1 : -1)
     else if (t === "-" || t === "=" || t === "+") speedStep(t === "-" ? -1 : 1)
-    else if (t === "0") Recall.setSpeed(1)
-    else if (t === "l" || t === "L") Recall.setContinuous(p.continuous === false)
+    else if (t === "0") ReEng.setSpeed(1)
+    else if (t === "l" || t === "L") ReEng.setContinuous(p.continuous === false)
     else if (k === Qt.Key_PageUp) { autoDate = false; setDate(U.addDays(date, -1)) }
     else if (k === Qt.Key_PageDown) { autoDate = false; setDate(U.addDays(date, 1)) }
-    else if (t === "t" || t === "T") { autoDate = false; setDate(Recall.today()) }
+    else if (t === "t" || t === "T") { autoDate = false; setDate(ReEng.today()) }
     else if (t === "d" || t === "D") dateOpen = !dateOpen
     else if (k === Qt.Key_Home) list.edge(false)
     else if (k === Qt.Key_End) list.edge(true)
     else if (k === Qt.Key_Up || k === Qt.Key_Down) { if (searching) results_.step(k === Qt.Key_Down ? 1 : -1); else list.step(k === Qt.Key_Down ? 1 : -1) }
     else if (k === Qt.Key_Return || k === Qt.Key_Enter) {
       var atHit = hitMs >= 0 && (searching || (selItem && hitMs >= selItem.s && hitMs < selItem.e))
-      if (atHit) Recall.play(date, hitMs - 2000, src !== "all" ? src : null, src !== "all" ? [src] : null, false)
+      if (atHit) ReEng.play(date, hitMs - 2000, src !== "all" ? src : null, src !== "all" ? [src] : null, false)
       else if (selItem) playItem(selItem)
       if (mode === "narrow" && (atHit || selItem)) page = "tx"
     }
@@ -459,10 +459,10 @@ FocusScope {
     if (o.center) centerOn(dayS + hhmm(o.center))
     if (o.select) { pendingMs = dayS + hhmm(o.select); applyPending() }
     if (o.hit !== undefined && results) { var hs = results_.hitsOnly; if (hs[o.hit]) pickHit(hs[o.hit]) }
-    if (o.play) Recall.play(date, dayS + hhmm(o.play), o.lane || null, src !== "all" ? [src] : null, onlyText)
-    if (o.pause) Recall.pause()
-    if (o.stop) Recall.stop()
-    if (o.speed) Recall.setSpeed(o.speed)
+    if (o.play) ReEng.play(date, dayS + hhmm(o.play), o.lane || null, src !== "all" ? [src] : null, onlyText)
+    if (o.pause) ReEng.pause()
+    if (o.stop) ReEng.stop()
+    if (o.speed) ReEng.setSpeed(o.speed)
     if (o.help !== undefined) helpOpen = !!o.help
     if (o.dateOpen !== undefined) dateOpen = !!o.dateOpen
     if (o.speedOpen !== undefined) { speedAnchor = player.speedButton; speedOpen = !!o.speedOpen }
@@ -499,39 +499,39 @@ FocusScope {
                             playItem: playKey && itemOfRun(playKey) ? U.hm(itemOfRun(playKey).s) : "", mix: !!p.mix,
                             lanes: p.lanes || [], tab: tab, page: page, view: U.hm(viewS) + "-" + U.hm(viewE),
                             txCursor: tx.kbCursor, calCursor: calCursor, popCursor: popCursor, range: range, speedOpen: speedOpen,
-                            txCur: tx.cur, txLines: tx.lines.length, posMs: Recall.posMs(), err: p.error ? p.error.code : "",
+                            txCur: tx.cur, txLines: tx.lines.length, posMs: ReEng.posMs(), err: p.error ? p.error.code : "",
                             runS: p.runS || 0, runE: p.runE || 0,
-                            msg: (Recall.status.message || "").slice(0, 40),
-                            runs: day ? day.stats.runs : -1, player: p.state, pos: U.hms(Recall.posMs()), speed: p.speed,
-                            status: Recall.status.win, banner: bannerKind, results: results ? results.total : -1,
+                            msg: (ReEng.status.message || "").slice(0, 40),
+                            runs: day ? day.stats.runs : -1, player: p.state, pos: U.hms(ReEng.posMs()), speed: p.speed,
+                            status: ReEng.status.win, banner: bannerKind, results: results ? results.total : -1,
                             src: src, onlyText: onlyText, zoom: zoomLevel, compress: compress, help: helpOpen,
                             dateOpen: dateOpen, q: q !== "" ? "(set)" : "", continuous: p.continuous })
   }
 
   function refresh() {
-    Recall.refreshStatus()
-    if (date) Recall.loadDay(date, true)
-    Recall.loadDays(U.addDays(Recall.today(), -45), Recall.today())
+    ReEng.refreshStatus()
+    if (date) ReEng.loadDay(date, true)
+    ReEng.loadDays(U.addDays(ReEng.today(), -45), ReEng.today())
     if (searching) searchTimer.restart()
   }
 
   function statusText() {
-    var st = Recall.status || {}
+    var st = ReEng.status || {}
     if (st.win === "online") return Tr.t("status.online").arg(st.lastSync ? U.hm(st.lastSync) : "--")
     if (st.win === "offline") return Tr.t("status.offline").arg(st.lastSync ? U.hm(st.lastSync) : "--")
     if (st.win === "error") return Tr.t("status.error")
     if (st.win === "unconfigured") return Tr.t("status.unconfigured")
     return Tr.t("status.connecting")
   }
-  readonly property color statusDot: Recall.status.win === "online" ? Theme.ok : (Recall.status.win === "error" ? Theme.err : (Recall.status.win === "offline" ? Theme.faint : Theme.warn))
+  readonly property color statusDot: ReEng.status.win === "online" ? Theme.ok : (ReEng.status.win === "error" ? Theme.err : (ReEng.status.win === "offline" ? Theme.faint : Theme.warn))
 
   readonly property string bannerKind: {
-    var st = Recall.status || {}
+    var st = ReEng.status || {}
     if (st.win === "unconfigured") return "config"
     if (st.win === "offline" || (day && day.error && day.error.code === "offline")) return "offline"
     if (day && (day.txError || (!day.txOk && day.source === "win"))) return "tx"
     if (day && day.error && day.source !== "win") return "err"
-    if (Recall.recordingAlert && isToday && st.stalledMin !== null && st.stalledMin !== undefined && st.stalledMin >= 15) return "stalled"
+    if (ReEng.recordingAlert && isToday && st.stalledMin !== null && st.stalledMin !== undefined && st.stalledMin >= 15) return "stalled"
     return ""
   }
 
@@ -543,18 +543,18 @@ FocusScope {
     id: header
     width: parent.width
     height: Theme.s(44)
-    RecallIcon { id: logo; x: Theme.s(14); width: Theme.s(16); height: width; anchors.verticalCenter: parent.verticalCenter; color: Theme.fg }
+    ReEngIcon { id: logo; x: Theme.s(14); width: Theme.s(16); height: width; anchors.verticalCenter: parent.verticalCenter; color: Theme.fg }
     T { id: ttl; anchors.left: logo.right; anchors.leftMargin: Theme.s(8); anchors.verticalCenter: parent.verticalCenter; text: Tr.t("app.name"); font.pixelSize: Theme.title; font.weight: Font.DemiBold }
     T { id: subTitle; visible: mv.mode !== "narrow"; anchors.left: ttl.right; anchors.leftMargin: Theme.s(8); anchors.verticalCenter: parent.verticalCenter; text: Tr.t("app.sub"); color: Theme.dim; font.pixelSize: Theme.small }
     Chip {
       anchors.left: mv.mode === "narrow" ? ttl.right : subTitle.right; anchors.leftMargin: Theme.s(14); anchors.verticalCenter: parent.verticalCenter
       text: mv.mode === "narrow" ? "" : mv.statusText(); dot: mv.statusDot
-      MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recall.refreshStatus() }
+      MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ReEng.refreshStatus() }
     }
     Row {
       anchors.right: parent.right; anchors.rightMargin: Theme.s(10); anchors.verticalCenter: parent.verticalCenter
       spacing: Theme.s(4)
-      Chip { visible: Recall.demo !== ""; text: Tr.t("demo.badge").arg(Recall.demo); tint: Theme.warn; anchors.verticalCenter: parent.verticalCenter }
+      Chip { visible: ReEng.demo !== ""; text: Tr.t("demo.badge").arg(ReEng.demo); tint: Theme.warn; anchors.verticalCenter: parent.verticalCenter }
       Btn { flat: true; g: ""; onClicked: mv.helpOpen = true }
       Btn { flat: true; g: ""; onClicked: mv.refresh() }
       Btn { flat: true; g: ""; onClicked: mv.closeRequested() }
@@ -597,7 +597,7 @@ FocusScope {
         implicitWidth: mv.mode === "narrow" ? filterBar.width - Theme.s(100) : Theme.s(150)
         onClicked: mv.dateOpen = !mv.dateOpen
       }
-      Btn { id: dateFwd; g: ""; size: Theme.small; implicitHeight: Theme.s(30); enabled: mv.date < Recall.today(); onClicked: { mv.autoDate = false; mv.setDate(U.addDays(mv.date, 1)) } }
+      Btn { id: dateFwd; g: ""; size: Theme.small; implicitHeight: Theme.s(30); enabled: mv.date < ReEng.today(); onClicked: { mv.autoDate = false; mv.setDate(U.addDays(mv.date, 1)) } }
     }
     Row {
       id: srcSeg
@@ -679,9 +679,9 @@ FocusScope {
     visible: mv.bannerKind !== ""
     kind: mv.bannerKind === "offline" || mv.bannerKind === "config" ? "info" : (mv.bannerKind === "stalled" ? "warn" : "err")
     text: mv.bannerKind === "config" ? Tr.t("banner.config")
-        : mv.bannerKind === "offline" ? Tr.t("banner.offline").arg((Recall.status.message || "").slice(0, 60))
-        : mv.bannerKind === "tx" ? Tr.t("banner.tx").arg(mv.day && mv.day.txError ? mv.day.txError.code : (Recall.status.code || "?"))
-        : mv.bannerKind === "stalled" ? Tr.t("banner.stalled").arg(Recall.status.stalledMin)
+        : mv.bannerKind === "offline" ? Tr.t("banner.offline").arg((ReEng.status.message || "").slice(0, 60))
+        : mv.bannerKind === "tx" ? Tr.t("banner.tx").arg(mv.day && mv.day.txError ? mv.day.txError.code : (ReEng.status.code || "?"))
+        : mv.bannerKind === "stalled" ? Tr.t("banner.stalled").arg(ReEng.status.stalledMin)
         : Tr.t("banner.err").arg(mv.day && mv.day.error ? mv.day.error.code : "")
     actions: [{ label: Tr.t("action.retry"), key: "retry" }]
     onAction: mv.refresh()
@@ -742,7 +742,7 @@ FocusScope {
           playKeys: mv.playKeys
           playPos: mv.playPos
           hits: mv.hitsToday
-          nowMs: mv.isToday ? Recall.now() : -1
+          nowMs: mv.isToday ? ReEng.now() : -1
           showHiddenNote: false
           onPick: function(ms, lane, key, dbl) { mv.centerOn(ms); mv.onTrackPick(ms, lane, key, dbl) }
           onPan: function(dms) { mv.panBy(-dms) }
@@ -841,7 +841,7 @@ FocusScope {
           playKeys: mv.playKeys
           playPos: mv.playPos
           hits: mv.hitsToday
-          nowMs: mv.isToday ? Recall.now() : -1
+          nowMs: mv.isToday ? ReEng.now() : -1
           onPick: function(ms, lane, key, dbl) { mv.onTrackPick(ms, lane, key, dbl) }
           onPan: function(dms) { mv.panBy(dms) }
           onZoom: function(f, ms) { mv.zoomStep(f < 1 ? 1 : -1) }
@@ -982,8 +982,8 @@ FocusScope {
         visible: (!!mv.day && mv.day.stats.runs === 0) || mv.dayFailed
         color: Theme.bg
         readonly property var nearby: {
-          Recall.daysRev
-          var ks = Object.keys(Recall.days).filter(function(k) { return Recall.days[k].sec > 0 }).sort()
+          ReEng.daysRev
+          var ks = Object.keys(ReEng.days).filter(function(k) { return ReEng.days[k].sec > 0 }).sort()
           var prev = "", next = ""
           for (var i = 0; i < ks.length; i++) { if (ks[i] < mv.date) prev = ks[i]; else if (ks[i] > mv.date && !next) next = ks[i] }
           return [prev, next]
@@ -996,8 +996,8 @@ FocusScope {
           body: mv.dayFailed ? Tr.t("state.dayFailed.body") : (mv.isToday ? Tr.t("state.norec.today") : Tr.t("state.norec.body"))
           actions: {
             var a = [], n = parent.nearby
-            if (n[0]) a.push({ label: "‹ " + mv.dateLabel(n[0]) + "（" + U.dur(Recall.days[n[0]].sec * 1000, Tr) + "）", key: "p:" + n[0] })
-            if (n[1]) a.push({ label: mv.dateLabel(n[1]) + "（" + U.dur(Recall.days[n[1]].sec * 1000, Tr) + "） ›", key: "n:" + n[1] })
+            if (n[0]) a.push({ label: "‹ " + mv.dateLabel(n[0]) + "（" + U.dur(ReEng.days[n[0]].sec * 1000, Tr) + "）", key: "p:" + n[0] })
+            if (n[1]) a.push({ label: mv.dateLabel(n[1]) + "（" + U.dur(ReEng.days[n[1]].sec * 1000, Tr) + "） ›", key: "n:" + n[1] })
             if (mv.dayFailed) a.push({ label: Tr.t("action.retry"), key: "retry", primary: true })
             return a
           }
@@ -1081,7 +1081,7 @@ FocusScope {
     x: U.clamp(at.x + (mv.speedAnchor ? mv.speedAnchor.width : 0) - width, 4, mv.width - width - 4)
     y: at.y - height - Theme.s(8)
     current: mv.p.speed || 1
-    onPicked: function(r) { Recall.setSpeed(r); mv.speedOpen = false }
+    onPicked: function(r) { ReEng.setSpeed(r); mv.speedOpen = false }
   }
   Toast { id: toast; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: player.top; anchors.bottomMargin: Theme.s(12) }
   HelpOverlay { anchors.fill: parent; visible: mv.helpOpen; onClose: mv.helpOpen = false }

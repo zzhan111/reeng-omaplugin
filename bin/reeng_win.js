@@ -1,4 +1,4 @@
-// recall_win.js — 在 WIN 上由 node 执行，经 SSH 标准输入送达（远端命令固定为 `node -`）。
+// reeng_win.js — 在 WIN 上由 node 执行，经 SSH 标准输入送达（远端命令固定为 `node -`）。
 //
 // 只读，三件事：
 //   1. 列出 Screenpipe 录音目录里的音频块（文件名 + 大小 + 时间）；
@@ -16,7 +16,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-// 路径由 Alma 端的本机配置传来（RECALL_WIN_DATA_DIR / RECALL_WIN_EXE）；没配时用 Screenpipe 的默认位置
+// 路径由 Alma 端的本机配置传来（REENG_WIN_DATA_DIR / REENG_WIN_EXE）；没配时用 Screenpipe 的默认位置
 const CONF = REQ.conf || {};
 const DATA_DIR = String(CONF.dataDir || path.join(os.homedir(), '.screenpipe'));
 const EXE = String(CONF.exe || 'screenpipe');

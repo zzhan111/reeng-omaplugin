@@ -12,7 +12,7 @@ Row {
   // 键盘光标移出本周时，跟着光标换周
   readonly property string anchorDate: showCursor && cursor ? cursor : date
   readonly property string monday: anchorDate ? U.addDays(anchorDate, -U.weekday(anchorDate)) : ""
-  readonly property var info: { Recall.daysRev; return Recall.days }
+  readonly property var info: { ReEng.daysRev; return ReEng.days }
   spacing: Theme.s(4)
   Btn { flat: true; g: ""; size: Theme.caption; anchors.verticalCenter: parent.verticalCenter; onClicked: ws.picked(U.addDays(ws.date, -7)) }
   Repeater {
@@ -21,7 +21,7 @@ Row {
       required property int index
       readonly property string d: ws.monday ? U.addDays(ws.monday, index) : ""
       readonly property bool sel: d === ws.date
-      readonly property bool future: d > Recall.today()
+      readonly property bool future: d > ReEng.today()
       readonly property var v: ws.info[d]
       width: (ws.width - Theme.s(64) - 6 * ws.spacing) / 7
       height: Theme.s(38); radius: Theme.s(6)

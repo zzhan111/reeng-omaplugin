@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -I
+"""回听数据桥入口：reeng-bridge [--demo 场景] serve|status|day|days|search|fetch-test|play-test|warm"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import reeng_bridge  # noqa: E402
+
+sys.exit(reeng_bridge.main())

@@ -14,10 +14,10 @@ FocusScope {
   property bool busy: false
   property int sel: 0
   property bool returned: false
-  readonly property string today: Recall.today()
+  readonly property string today: ReEng.today()
   readonly property string yday: U.addDays(today, -1)
-  readonly property var dT: { Recall.dayRev; return Recall.dayCache[today] || null }
-  readonly property var dY: { Recall.dayRev; return Recall.dayCache[yday] || null }
+  readonly property var dT: { ReEng.dayRev; return ReEng.dayCache[today] || null }
+  readonly property var dY: { ReEng.dayRev; return ReEng.dayCache[yday] || null }
   readonly property var recent: {
     var out = []
     var add = function(d, date) { if (!d) return; for (var i = 0; i < d.items.length; i++) out.push({ it: d.items[i], date: date }) }
@@ -33,27 +33,27 @@ FocusScope {
   }
   readonly property bool searching: q.trim() !== ""
   // 面板最高 560：播放中留出迷你播放条的位置
-  readonly property int maxRows: Recall.active || p.state === "ended" || p.state === "error" ? (searching ? 3 : 4) : 5
+  readonly property int maxRows: ReEng.active || p.state === "ended" || p.state === "error" ? (searching ? 3 : 4) : 5
   readonly property int rowCount: searching ? Math.min(hits.length, maxRows) : Math.min(recent.length, maxRows)
-  readonly property var p: Recall.player
+  readonly property var p: ReEng.player
 
   function activate() {
-    Recall.start()
-    Recall.loadDay(today, true)
-    Recall.loadDay(yday, false)
-    Recall.refreshStatus()
+    ReEng.start()
+    ReEng.loadDay(today, true)
+    ReEng.loadDay(yday, false)
+    ReEng.refreshStatus()
     sel = 0
   }
   // 面板没有来源筛选：不指定哪一路，同一时段两路都有就混播，只有一路就单路播
   function playRow(i) {
-    if (searching) { var h = hits[i]; if (h) Recall.play(h.date, h.ms - 2000, null, null, false) }
-    else { var r = recent[i]; if (r) Recall.play(r.date, r.it.s, null, null, false) }
+    if (searching) { var h = hits[i]; if (h) ReEng.play(h.date, h.ms - 2000, null, null, false) }
+    else { var r = recent[i]; if (r) ReEng.play(r.date, r.it.s, null, null, false) }
   }
   function moveSel(d) { if (rowCount) sel = U.clamp(sel + d, 0, rowCount - 1) }
-  function space() { if (Recall.active || p.state === "ended") Recall.toggle(); else playRow(sel) }
+  function space() { if (ReEng.active || p.state === "ended") ReEng.toggle(); else playRow(sel) }
   function full() {
     var pl = {}
-    if (Recall.active && p.date) { pl.date = p.date; pl.ms = Recall.posMs() }
+    if (ReEng.active && p.date) { pl.date = p.date; pl.ms = ReEng.posMs() }
     else if (searching && hits[sel]) { pl.date = hits[sel].date; pl.ms = hits[sel].ms; pl.q = q }
     else if (recent[sel]) { pl.date = recent[sel].date; pl.ms = recent[sel].it.s }
     if (searching) pl.q = q
@@ -75,7 +75,7 @@ FocusScope {
       if (!cp.searching) { cp.results = null; return }
       var qq = cp.q
       cp.busy = true
-      Recall.search(qq, U.addDays(cp.today, -6), cp.today, "all", function(ok, r) { if (qq !== cp.q) return; cp.busy = false; cp.results = ok ? r : null; cp.sel = 0 })
+      ReEng.search(qq, U.addDays(cp.today, -6), cp.today, "all", function(ok, r) { if (qq !== cp.q) return; cp.busy = false; cp.results = ok ? r : null; cp.sel = 0 })
     }
   }
   onQChanged: st.restart()
@@ -91,27 +91,27 @@ FocusScope {
     // 头部
     Item {
       width: parent.width; height: Theme.s(42)
-      RecallIcon { id: lg; width: Theme.s(16); height: width; y: Theme.s(4); color: Theme.fg }
+      ReEngIcon { id: lg; width: Theme.s(16); height: width; y: Theme.s(4); color: Theme.fg }
       T { anchors.left: lg.right; anchors.leftMargin: Theme.s(8); anchors.verticalCenter: lg.verticalCenter; text: Tr.t("app.name"); font.pixelSize: Theme.title; font.weight: Font.DemiBold }
       Row { anchors.right: parent.right; y: 0; spacing: 2
-        Chip { visible: Recall.demo !== ""; text: Tr.t("demo.badge").arg(Recall.demo); tint: Theme.warn; anchors.verticalCenter: parent.verticalCenter }
+        Chip { visible: ReEng.demo !== ""; text: Tr.t("demo.badge").arg(ReEng.demo); tint: Theme.warn; anchors.verticalCenter: parent.verticalCenter }
         Btn { flat: true; g: ""; onClicked: { cp.activate() } }
         Btn { flat: true; g: ""; onClicked: cp.full() } }
       Row {
         y: Theme.s(26); spacing: Theme.s(6)
         Rectangle { width: Theme.s(7); height: width; radius: width / 2; anchors.verticalCenter: parent.verticalCenter
-                    color: Recall.status.win === "online" ? Theme.ok : (Recall.status.win === "error" ? Theme.err : (Recall.status.win === "offline" ? Theme.faint : Theme.warn)) }
-        T { font.pixelSize: Theme.small; color: Recall.status.win === "error" ? Theme.err : Theme.dim
-            text: Recall.status.win === "online" ? Tr.t("status.online.short") : (Recall.status.win === "offline" ? Tr.t("status.offline").arg(Recall.status.lastSync ? U.hm(Recall.status.lastSync) : "--") : (Recall.status.win === "error" ? Tr.t("status.error") : (Recall.status.win === "unconfigured" ? Tr.t("status.unconfigured") : Tr.t("status.connecting")))) }
+                    color: ReEng.status.win === "online" ? Theme.ok : (ReEng.status.win === "error" ? Theme.err : (ReEng.status.win === "offline" ? Theme.faint : Theme.warn)) }
+        T { font.pixelSize: Theme.small; color: ReEng.status.win === "error" ? Theme.err : Theme.dim
+            text: ReEng.status.win === "online" ? Tr.t("status.online.short") : (ReEng.status.win === "offline" ? Tr.t("status.offline").arg(ReEng.status.lastSync ? U.hm(ReEng.status.lastSync) : "--") : (ReEng.status.win === "error" ? Tr.t("status.error") : (ReEng.status.win === "unconfigured" ? Tr.t("status.unconfigured") : Tr.t("status.connecting")))) }
       }
     }
 
     // 离线 / 出错
     Banner {
       width: parent.width
-      visible: Recall.status.win === "offline" || Recall.status.win === "error" || Recall.status.win === "unconfigured"
-      kind: Recall.status.win === "error" ? "err" : "info"
-      text: Recall.status.win === "error" ? Tr.t("panel.err") : (Recall.status.win === "unconfigured" ? Tr.t("panel.config") : Tr.t("panel.offline"))
+      visible: ReEng.status.win === "offline" || ReEng.status.win === "error" || ReEng.status.win === "unconfigured"
+      kind: ReEng.status.win === "error" ? "err" : "info"
+      text: ReEng.status.win === "error" ? Tr.t("panel.err") : (ReEng.status.win === "unconfigured" ? Tr.t("panel.config") : Tr.t("panel.offline"))
       actions: [{ label: Tr.t("action.retry"), key: "retry" }]
       onAction: cp.activate()
     }
@@ -128,9 +128,9 @@ FocusScope {
         laneH: Theme.s(8); gap: Theme.s(3)
         day: cp.dT
         t0: U.dayStart(cp.today); t1: U.dayStart(U.addDays(cp.today, 1))
-        nowMs: Recall.now()
+        nowMs: ReEng.now()
         playKey: cp.p.date === cp.today ? (cp.p.runKey || "") : ""
-        playPos: cp.p.date === cp.today && Recall.active ? Recall.posMs() : -1
+        playPos: cp.p.date === cp.today && ReEng.active ? ReEng.posMs() : -1
         showHiddenNote: false
         onPick: function(ms, lane, key, dbl) { cp.openFull({ date: cp.today, ms: ms }) }
       }
@@ -171,7 +171,7 @@ FocusScope {
           required property int index
           readonly property bool isHit: cp.searching
           readonly property var it: isHit ? null : modelData.it
-          readonly property bool playingThis: Recall.active && (isHit ? (cp.p.date === modelData.date && Math.abs(Recall.posMs() - modelData.ms) < 30000) : (cp.p.date === modelData.date && (cp.p.runKeys && cp.p.runKeys.length ? cp.p.runKeys : [cp.p.runKey]).some(function(k) { return rowR.it.runs.indexOf(k) !== -1 })))
+          readonly property bool playingThis: ReEng.active && (isHit ? (cp.p.date === modelData.date && Math.abs(ReEng.posMs() - modelData.ms) < 30000) : (cp.p.date === modelData.date && (cp.p.runKeys && cp.p.runKeys.length ? cp.p.runKeys : [cp.p.runKey]).some(function(k) { return rowR.it.runs.indexOf(k) !== -1 })))
           width: parent.width
           height: isHit ? txt.implicitHeight + Theme.s(28) : Theme.s(48)
           radius: Theme.s(8)
@@ -208,7 +208,7 @@ FocusScope {
             text: rowR.isHit ? "" : (rowR.it.n > 0 ? "“" + rowR.it.title + "”" : (rowR.it.textonly ? Tr.t("state.textonly.body") : (rowR.it.pending ? Tr.t("state.pending.body") : (rowR.it.unknown ? Tr.t("state.unknown.body") : Tr.t("state.notext.body")))))
           }
           MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-            onClicked: { cp.sel = index; if (rowR.playingThis) Recall.toggle(); else cp.playRow(index) } }
+            onClicked: { cp.sel = index; if (rowR.playingThis) ReEng.toggle(); else cp.playRow(index) } }
         }
       }
       // 空 / 加载
@@ -220,7 +220,7 @@ FocusScope {
 
     // 迷你播放条
     Rectangle {
-      visible: Recall.active || cp.p.state === "ended" || cp.p.state === "error"
+      visible: ReEng.active || cp.p.state === "ended" || cp.p.state === "error"
       width: parent.width; height: Theme.s(84); radius: Theme.s(10)
       color: Theme.selSoft; border.width: 1; border.color: Theme.a(Theme.accent, 0.4)
       Row {
@@ -232,20 +232,20 @@ FocusScope {
       Rectangle {
         id: mbar
         x: Theme.s(12); y: Theme.s(32); width: parent.width - Theme.s(24); height: 4; radius: 2; color: Theme.line
-        readonly property real f: cp.p.runE > cp.p.runS ? U.clamp((Recall.posMs() - cp.p.runS) / (cp.p.runE - cp.p.runS), 0, 1) : 0
+        readonly property real f: cp.p.runE > cp.p.runS ? U.clamp((ReEng.posMs() - cp.p.runS) / (cp.p.runE - cp.p.runS), 0, 1) : 0
         Rectangle { width: parent.width * mbar.f; height: 4; radius: 2; color: Theme.accent }
         MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
-                    onClicked: function(m) { Recall.seek(cp.p.runS + U.clamp(m.x / mbar.width, 0, 1) * (cp.p.runE - cp.p.runS)) } }
+                    onClicked: function(m) { ReEng.seek(cp.p.runS + U.clamp(m.x / mbar.width, 0, 1) * (cp.p.runE - cp.p.runS)) } }
       }
-      T { x: Theme.s(12); y: Theme.s(40); text: cp.p.state === "error" ? Tr.t("player.err.audio") : U.hms(Recall.posMs()); font.pixelSize: Theme.small; color: cp.p.state === "error" ? Theme.err : Theme.dim }
+      T { x: Theme.s(12); y: Theme.s(40); text: cp.p.state === "error" ? Tr.t("player.err.audio") : U.hms(ReEng.posMs()); font.pixelSize: Theme.small; color: cp.p.state === "error" ? Theme.err : Theme.dim }
       T { anchors.right: parent.right; anchors.rightMargin: Theme.s(12); y: Theme.s(40); text: U.hms(cp.p.runE); font.pixelSize: Theme.small; color: Theme.faint }
       Row {
         x: Theme.s(8); y: Theme.s(54); spacing: Theme.s(4)
-        Btn { flat: true; g: ""; text: "5"; size: Theme.small; implicitHeight: Theme.s(24); onClicked: Recall.seekRel(-5000) }
-        Btn { primary: true; g: cp.p.state === "playing" ? "" : ""; implicitHeight: Theme.s(24); onClicked: Recall.toggle() }
-        Btn { flat: true; g: ""; text: "5"; size: Theme.small; implicitHeight: Theme.s(24); onClicked: Recall.seekRel(5000) }
+        Btn { flat: true; g: ""; text: "5"; size: Theme.small; implicitHeight: Theme.s(24); onClicked: ReEng.seekRel(-5000) }
+        Btn { primary: true; g: cp.p.state === "playing" ? "" : ""; implicitHeight: Theme.s(24); onClicked: ReEng.toggle() }
+        Btn { flat: true; g: ""; text: "5"; size: Theme.small; implicitHeight: Theme.s(24); onClicked: ReEng.seekRel(5000) }
         Btn { text: (cp.p.speed || 1) + "×"; implicitHeight: Theme.s(24); size: Theme.small
-              onClicked: { var sp = [1, 1.25, 1.5, 2, 0.75], i = sp.indexOf(cp.p.speed || 1); Recall.setSpeed(sp[(i + 1) % sp.length]) } }
+              onClicked: { var sp = [1, 1.25, 1.5, 2, 0.75], i = sp.indexOf(cp.p.speed || 1); ReEng.setSpeed(sp[(i + 1) % sp.length]) } }
       }
       T { anchors.right: parent.right; anchors.rightMargin: Theme.s(12); y: Theme.s(58); text: Tr.t("panel.full") + " ↗"; color: Theme.accent; font.pixelSize: Theme.small
           MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cp.full() } }

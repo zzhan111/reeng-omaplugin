@@ -19,7 +19,7 @@ Item {
   property bool showCursor: false
   signal playNoText()
 
-  readonly property var p: Recall.player
+  readonly property var p: ReEng.player
   readonly property var allLines: {
     if (!day || !item) return []
     var runs = item.runs, out = []
@@ -32,14 +32,14 @@ Item {
   // 混播时播放器同时播这张卡里的几段（runKeys）
   readonly property bool mine: !!(p && day && item && p.date === day.date && (p.state === "playing" || p.state === "paused" || p.state === "ended")
                                   && (p.runKeys && p.runKeys.length ? p.runKeys : [p.runKey]).some(function(k) { return item.runs.indexOf(k) !== -1 }))
-  readonly property int cur: mine ? U.lineAt(lines, Recall.posMs() + 250) : -1
+  readonly property int cur: mine ? U.lineAt(lines, ReEng.posMs() + 250) : -1
   readonly property var run0: day && item ? day.runs.filter(function(r) { return item.runs.indexOf(r.key) !== -1 }) : []
 
   // 来源为“全部”时不指定哪一路：同一时段两路都有就混播；选了来源就只播那一路
   function playLine(l) {
     clickedMs = l.ms
     kbCursor = -1
-    Recall.play(day.date, Math.max(item.s, l.ms - 500), src !== "all" ? l.lane : null, src !== "all" ? [src] : null, false)
+    ReEng.play(day.date, Math.max(item.s, l.ms - 500), src !== "all" ? l.lane : null, src !== "all" ? [src] : null, false)
     follow = true
   }
   function cursorStep(dir) {
@@ -147,10 +147,10 @@ Item {
         id: lead
         x: Theme.s(10); y: Theme.s(7)
         width: Theme.s(74); height: Theme.s(16)
-        Glyph { visible: rma.containsMouse && !row.isCur && !(Recall.player.state === "loading" && tv.clickedMs === row.modelData.ms); g: ""; color: Theme.accent; font.pixelSize: Theme.body; anchors.verticalCenter: parent.verticalCenter }
-        Glyph { id: spin; visible: Recall.player.state === "loading" && tv.clickedMs === row.modelData.ms; g: ""; color: Theme.accent; font.pixelSize: Theme.small; anchors.verticalCenter: parent.verticalCenter
+        Glyph { visible: rma.containsMouse && !row.isCur && !(ReEng.player.state === "loading" && tv.clickedMs === row.modelData.ms); g: ""; color: Theme.accent; font.pixelSize: Theme.body; anchors.verticalCenter: parent.verticalCenter }
+        Glyph { id: spin; visible: ReEng.player.state === "loading" && tv.clickedMs === row.modelData.ms; g: ""; color: Theme.accent; font.pixelSize: Theme.small; anchors.verticalCenter: parent.verticalCenter
                 RotationAnimation on rotation { running: spin.visible; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
-        T { x: rma.containsMouse || (Recall.player.state === "loading" && tv.clickedMs === row.modelData.ms) ? Theme.s(16) : 0; anchors.verticalCenter: parent.verticalCenter
+        T { x: rma.containsMouse || (ReEng.player.state === "loading" && tv.clickedMs === row.modelData.ms) ? Theme.s(16) : 0; anchors.verticalCenter: parent.verticalCenter
             text: (row.modelData.ax ? "≈" : "") + U.hms(row.modelData.ms); font.pixelSize: Theme.small; color: row.isCur ? Theme.accent : Theme.faint }
       }
       Glyph { id: lg; anchors.left: lead.right; anchors.verticalCenter: lead.verticalCenter; g: row.modelData.lane === "sys" ? "" : ""; font.pixelSize: Theme.small; color: Theme.faint; width: Theme.s(16) }
